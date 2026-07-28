@@ -10,7 +10,7 @@ library(stringr)
 #step0 set the filters I'm going to use
 min_disomic_mean_expression=500 #what the the minimun mean expression of disomic? normalized counts I'm willing to keep in any gene in this assay
 min_T21_people_with_comorbid=50.8 #20% of the people with T21 #what is the minimum number of people with the comorbidity I'm willing to keep
-howmanystd <- 2 #how many std is to high? Mean+x*std == to high
+howmanystd <- 1.5 #how many std is to high? Mean+x*std == to high
 min_n_gene_to_high=50.8 # 20% # we will only calculate hypergenomtirc if there are more than this minimum number of people that are too high
 numberofbootstraps = 100
 
@@ -69,7 +69,7 @@ rownames(normcountsdf) <- normcountsdf$Participant
 normcountsdf <- normcountsdf %>% select(-Participant)
 
 
-normcountsdf <- normcountsdf[ , colMeans(normcountsdf) > min_mean_expression ]
+#normcountsdf <- normcountsdf[ , colMeans(normcountsdf) > min_mean_expression ]
 
 
 m  <- as.matrix(normcountsdf)
@@ -145,10 +145,231 @@ zscoreallfromdisomic$Participant <- rownames(zscoreallfromdisomic)
 
 
 peoplegenestohighdf <- as.data.frame((zscoreallfromdisomic > howmanystd) * 1L)
+peoplegenestolowdf <- as.data.frame((zscoreallfromdisomic < (-howmanystd))* 1L)
+
 
 gene_ids_chr21 <- unique(gtf_chr21$gene_id)
 peoplegenestohighdf_chr21 <- peoplegenestohighdf %>% select(any_of(gene_ids_chr21))
 
+
+
+
+chroms <- unique(gtf$seqname)[1:25]
+
+peopletohigh_all <- lapply(chroms, function(chrnumber) {
+  gtf_thischr <- gtf %>% filter(seqname == chrnumber)
+  gene_ids_thischr <- unique(gtf_thischr$gene_id)
+  
+  peoplegenestohighdf_thischr <- peoplegenestohighdf %>%
+    select(any_of(gene_ids_thischr))
+  
+  peoplegenestohighdf_thischr_D21 <- peoplegenestohighdf_thischr %>%
+    filter(rownames(peoplegenestohighdf) %in% colnames(ncdf_D21))
+  peoplegenestohighdf_thischr_T21 <- peoplegenestohighdf_thischr %>%
+    filter(rownames(peoplegenestohighdf) %in% colnames(ncdf_T21))
+  peoplegenestohighdf_thischr_simT21 <- peoplegenestohighdf_thischr %>%
+    filter(rownames(peoplegenestohighdf) %in% colnames(ncdf_T21sim))
+  
+  peopletohighcounts <- cbind(
+    chrom = chrnumber,
+    D21   = colSums(peoplegenestohighdf_thischr_D21)    / nrow(peoplegenestohighdf_thischr_D21),
+    T21   = colSums(peoplegenestohighdf_thischr_T21)    / nrow(peoplegenestohighdf_thischr_T21),
+    simT21= colSums(peoplegenestohighdf_thischr_simT21) / nrow(peoplegenestohighdf_thischr_simT21)
+  ) %>% as.data.frame()
+  
+  rownames(peopletohighcounts) <- colnames(peoplegenestohighdf_thischr)
+  peopletohighcounts
+})
+
+peopletohigh_all <- bind_rows(peopletohigh_all)
+
+peopletohigh_long <- peopletohigh_all %>%
+  tibble::rownames_to_column("gene_id") %>%
+  pivot_longer(
+    cols = c(D21, T21, simT21),
+    names_to = "genotype",
+    values_to = "percenttohigh"
+  )
+
+head(people_long)
+  
+
+peopletohigh_long <- peopletohigh_long %>%
+  mutate(percenttohigh = as.numeric(percenttohigh))
+peopletohigh_long$chrom <- factor(peopletohigh_long$chrom, levels = chroms)
+
+ggplot(peopletohigh_long, aes(x = genotype, y = percenttohigh, color = genotype)) +
+  geom_violin() +
+  facet_grid(rows = vars(chrom))
+
+
+peopletohigh_long_achrom = peopletohigh_long %>% filter(chrom=="chr1")
+ggplot(peopletohigh_long_achrom, aes(x = genotype, y = percenttohigh, color = genotype)) +
+  geom_violin() +
+  facet_grid(rows = vars(chrom))
+
+
+
+peopletolow_all <- lapply(chroms, function(chrnumber) {
+  gtf_thischr <- gtf %>% filter(seqname == chrnumber)
+  gene_ids_thischr <- unique(gtf_thischr$gene_id)
+  
+  peoplegenestolowdf_thischr <- peoplegenestolowdf %>%
+    select(any_of(gene_ids_thischr))
+  
+  peoplegenestolowdf_thischr_D21 <- peoplegenestolowdf_thischr %>%
+    filter(rownames(peoplegenestohighdf) %in% colnames(ncdf_D21))
+  peoplegenestolowdf_thischr_T21 <- peoplegenestolowdf_thischr %>%
+    filter(rownames(peoplegenestohighdf) %in% colnames(ncdf_T21))
+  peoplegenestolowdf_thischr_simT21 <- peoplegenestolowdf_thischr %>%
+    filter(rownames(peoplegenestohighdf) %in% colnames(ncdf_T21sim))
+  
+  peopletolowcounts <- cbind(
+    chrom = chrnumber,
+    D21   = colSums(peoplegenestolowdf_thischr_D21)    / nrow(peoplegenestolowdf_thischr_D21),
+    T21   = colSums(peoplegenestolowdf_thischr_T21)    / nrow(peoplegenestolowdf_thischr_T21),
+    simT21= colSums(peoplegenestolowdf_thischr_simT21) / nrow(peoplegenestolowdf_thischr_simT21)
+  ) %>% as.data.frame()
+  
+  rownames(peopletolowcounts) <- colnames(peoplegenestolowdf_thischr)
+  peopletolowcounts
+})
+
+peopletolow_all <- bind_rows(peopletolow_all)
+
+peopletolow_long <- peopletolow_all %>%
+  tibble::rownames_to_column("gene_id") %>%
+  pivot_longer(
+    cols = c(D21, T21, simT21),
+    names_to = "genotype",
+    values_to = "percenttolow"
+  )
+
+head(peopletolow_long)
+
+
+
+peopletolow_long <- peopletolow_long %>%
+  mutate(percenttolow = as.numeric(percenttolow))
+peopletolow_long$chrom <- factor(peopletolow_long$chrom, levels = chroms)
+
+ggplot(peopletolow_long, aes(x = genotype, y = percenttolow, color = genotype)) +
+  geom_violin() +
+  facet_grid(rows = vars(chrom))
+
+
+peopletolow_long_achrom = peopletolow_long %>% filter(chrom=="chr1")
+
+
+ggplot(peopletolow_long_achrom, aes(x = genotype, y = percenttolow, color = genotype)) +
+  geom_violin() +
+  facet_grid(rows = vars(chrom))
+
+peopletolow_long_achrom = peopletolow_long %>% filter(chrom=="chr21")
+ggplot(peopletolow_long_achrom, aes(x = genotype, y = percenttolow, color = genotype)) +
+  geom_violin() +
+  facet_grid(rows = vars(chrom))
+
+peopletohigh_all$gene_id <- rownames(peopletohigh_all)
+peopletolow_all$gene_id <- rownames(peopletolow_all)
+
+popshift <- peopletohigh_all %>%
+  inner_join(
+    peopletolow_all,
+    by = c("gene_id", "chrom"),
+    suffix = c("_percent_to_high", "_percent_to_low")
+  )
+
+
+popshift <- popshift %>%
+  mutate(
+    T21_percent_to_high = as.numeric(T21_percent_to_high),
+    T21_percent_to_low  = as.numeric(T21_percent_to_low)
+  )
+
+ggplot(popshift,
+       aes(x = T21_percent_to_high,
+           y = T21_percent_to_low,
+           color = chrom)) +
+  geom_point(alpha = 0.6) +
+  labs(
+    x = "T21 percent to high",
+    y = "T21 percent to low"
+  )+facet_grid(rows = vars(chrom))
+
+
+popshift_onechr = popshift %>% filter(chrom=="chr1")
+popshift_not21 = popshift %>% filter(chrom!="chr21")
+
+ggplot(popshift_onechr,
+       aes(x = T21_percent_to_high,
+           y = T21_percent_to_low)) +
+  geom_density_2d_filled(
+    contour_var = "ndensity", bins=200
+  ) +
+  scale_fill_viridis_d(option = "C", direction = 1) +
+  labs(
+    x = "T21 percent to high",
+    y = "T21 percent to low",
+    fill = "ndensity band"
+  ) +
+  facet_grid(rows = vars(chrom))
+
+ggplot(popshift_onechr,
+       aes(x = T21_percent_to_high,
+           y = T21_percent_to_low)) +
+  geom_point(alpha=0.2) +
+  labs(
+    x = "T21 percent to high",
+    y = "T21 percent to low",
+    fill = "ndensity band"
+  ) +
+  facet_grid(rows = vars(chrom))
+
+ggplot(popshift_not21,
+       aes(x = T21_percent_to_high,
+           y = T21_percent_to_low)) +
+  geom_point(alpha=0.2) +
+  labs(
+    x = "T21 percent to high",
+    y = "T21 percent to low",
+    fill = "ndensity band"
+  ) 
+
+
+ggplot(popshift_not21,
+       aes(x = T21_percent_to_high,
+           y = T21_percent_to_low)) +
+  geom_density_2d_filled(
+    contour_var = "ndensity", h = c(0.5, 0.5)
+  ) +
+  labs(
+    x = "T21 percent to high",
+    y = "T21 percent to low",
+    fill = "ndensity band"
+  ) 
+
+ggplot(popshift_not21,
+       aes(x = T21_percent_to_high,
+           y = T21_percent_to_low)) +
+  geom_hex() +
+  labs(
+    x = "T21 percent to high",
+    y = "T21 percent to low",
+  ) 
+
+
+ggplot(popshift_not21,
+       aes(x = T21_percent_to_high,
+           y = T21_percent_to_low)) +
+  geom_bin2d() +
+  labs(
+    x = "T21 percent to high",
+    y = "T21 percent to low",
+  ) 
+
+
+  
 peoplegenestohighdf_D21 <- peoplegenestohighdf_chr21 %>% filter(rownames(peoplegenestohighdf) %in% colnames(ncdf_D21))
 peoplegenestohighdf_T21  <- peoplegenestohighdf_chr21 %>% filter(rownames(peoplegenestohighdf) %in% colnames(ncdf_T21))
 peoplegenestohighdf_simT21  <- peoplegenestohighdf_chr21 %>% filter(rownames(peoplegenestohighdf) %in% colnames(ncdf_T21sim))

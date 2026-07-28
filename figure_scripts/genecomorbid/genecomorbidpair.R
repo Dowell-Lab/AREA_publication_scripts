@@ -10,10 +10,12 @@ outdir="/Users/allenma/graphsfortalk/"
 # Files
 count_file <- paste0(indir, "kallisto_200401lines_participants_normcounts.csv")
 genefile <- paste0(geneindir, "gencode.v27.chr_patch_hapl_scaff.annotation.gtf.df")
-disorders_file <- paste0(indir, "full_HP_binary_attribute.csv")
+#disorders_file <- paste0(indir, "full_HP_binary_attribute.csv")
 whichT21file <- paste0(indir, "whichT21_participant.csv")
-# disorders <- paste0(indir, "full_MONDO_binary_attribute.csv")
-disorders <- paste0(indir, "full_HP_binary_attribute.csv")
+disorders <- paste0(indir, "full_MONDO_binary_attribute.csv")
+disorders_file <- paste0(indir, "full_MONDO_binary_attribute.csv")
+
+#disorders <- paste0(indir, "full_HP_binary_attribute.csv")
 
 
 # Input directories
@@ -75,7 +77,7 @@ lookup <- bind_rows(
 )
 
 simple<- lookup %>% select(Participant, genotype)
-write.csv(simple, paste0(indir,"simple_which_T21.csv"))
+#write.csv(simple, paste0(indir,"simple_which_T21.csv"))
 #find the chromsome 21 genes
 
 chr21genesdf <- genes_df %>% filter(chrom=="chr21")
@@ -111,17 +113,23 @@ oneset <- function(ensmbl, boolattribute){
 #onegene = "RCAN1"
 #boolattribute = "HP_Obstructive_sleep_apnea"
 
-#onegene = "C2"
-#boolattribute = "HP_Celiac_disease"
+#onegene = "ABCD3"
+#boolattribute = "HP_Obstructive_sleep_apnea"
 
-onegene = "CDKN2D"
-boolattribute = "HP_Recurrent_otitis_media"
+#onegene = "CDKN2D"
+#boolattribute = "HP_Recurrent_otitis_media"
 
 
-#onegene = "PRMT2"
+onegene = "PRDM15"
 #T21 alone
-#boolattribute = "HP_Patent_foramen_ovale"
+boolattribute = "MONDO_otitis_media._susceptibility_to"
 #boolattribute = "HP_Abnormality_of_the_eye"
+
+onegene = "COL18A1"
+#T21 alone
+boolattribute = "MONDO_patent_foramen_ovale"
+#boolattribute = "HP_Abnormality_of_the_eye"
+
 
 #all people
 #boolattribute = "HP_Abnormal_heart_morphology"
@@ -201,7 +209,7 @@ plot2 <- ggplot(gene_disease_pair_limitT21, aes(y=normcounts, x=disorder, fill=d
   xlab(boolattribute)+ theme(legend.position="none")+geom_jitter(alpha=0.1)+
   theme(text = element_text(size = 20))
 
-#filename <- paste0(outdir,"graphs/", onegene, "_and_", boolattribute, ".pdf")
+#filename <- paste0(outdir,"graphs/", onegene, "_and_", boolattribute, pdf")
 #print(filename)
 #ggsave(filename, device = "pdf")
 
