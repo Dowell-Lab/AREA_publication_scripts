@@ -18,8 +18,8 @@ export_folder=${EXPORT_FOLDER:-/Shares/down/public/INLCUDE_2024/AREA_paper_2025/
 
 set -uo pipefail
 cd "$SLURM_SUBMIT_DIR"
-set +u  # the venv's activate script reads unset variables
-source /Shares/down/public/INLCUDE_2024/AREA_paper_2025/area_le_venv/bin/activate
+set +u  # activate may read unset variables
+source /Shares/down/public/INLCUDE_2024/AREA_paper_2025/area_le_venv_baffin/bin/activate
 set -u
 echo "--- per-task check results:"
 grep -h -E "^(OK|FAIL) " /scratch/beegfs/Users/allenma/e_and_o/LE_array_${ARRAY_JOB_ID}_*.out | sort

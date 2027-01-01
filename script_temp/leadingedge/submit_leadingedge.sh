@@ -4,6 +4,8 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 mkdir -p /scratch/beegfs/Users/allenma/e_and_o
+venv=/Shares/down/public/INLCUDE_2024/AREA_paper_2025/area_le_venv_baffin
+[ -f "$venv/requirements_frozen.txt" ] || { echo "No finished venv at $venv; run 'sbatch make_venv_baffin.sbatch' first"; exit 1; }
 ntasks=$(( $(wc -l < leadingedge_tasks.tsv) - 1 ))
 [ "$ntasks" -eq 48 ] || { echo "leadingedge_tasks.tsv has $ntasks tasks; update --array in leadingedge_array.sbatch"; exit 1; }
 array_id=$(sbatch --parsable leadingedge_array.sbatch)
