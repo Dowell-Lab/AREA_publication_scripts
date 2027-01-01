@@ -23,6 +23,6 @@ source /Shares/down/public/INLCUDE_2024/AREA_paper_2025/area_le_venv_baffin/bin/
 set -u
 echo "--- per-task check results:"
 grep -h -E "^(OK|FAIL) " /scratch/beegfs/Users/allenma/e_and_o/LE_array_${ARRAY_JOB_ID}_*.out | sort
-echo "OK tasks: $(grep -h -c -E '^OK ' /scratch/beegfs/Users/allenma/e_and_o/LE_array_${ARRAY_JOB_ID}_*.out | paste -sd+ - | bc) of 48"
+echo "OK tasks: $(cat /scratch/beegfs/Users/allenma/e_and_o/LE_array_${ARRAY_JOB_ID}_*.out | grep -c -E '^OK ') of 48"
 echo "--- combine:"
 python3 combine_leadingedge_summaries.py leadingedge_tasks.tsv "$export_folder"
