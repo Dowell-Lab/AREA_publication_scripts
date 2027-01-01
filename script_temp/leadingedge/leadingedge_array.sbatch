@@ -24,7 +24,10 @@ line=$(awk -F'\t' -v r=$((SLURM_ARRAY_TASK_ID + 2)) 'NR==r' leadingedge_tasks.ts
 IFS=$'\t' read -r mode onecomorbid area_file binary_file n_genes <<< "$line"
 echo "task $SLURM_ARRAY_TASK_ID: $mode $onecomorbid ($n_genes genes)"
 
+set +u  # the venv's activate script reads unset variables
 source /Shares/down/public/INLCUDE_2024/AREA_paper_2025/area_le_venv/bin/activate
+set -u
+which python3
 python3 -c "import numpy, pandas; print('numpy', numpy.__version__, 'pandas', pandas.__version__)"
 
 python3 leadingedge_onephenotype.py "$mode" "$onecomorbid" "$area_file" "$binary_file" "$export_folder" "$padj"
